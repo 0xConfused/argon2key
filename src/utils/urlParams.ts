@@ -676,14 +676,12 @@ export function parseSettingsFromUrl(
   settings: Argon2Settings;
   notice: string | null;
   hadSecretParams: boolean;
-  hasExplicitSeed: boolean;
 } {
   if (!search && !hash) {
     return {
       settings: createSeededSettings(),
       notice: null,
       hadSecretParams: false,
-      hasExplicitSeed: false,
     };
   }
 
@@ -692,7 +690,6 @@ export function parseSettingsFromUrl(
       settings: createSeededSettings(),
       notice: 'URI parameters exceeded safe maximum length and were ignored.',
       hadSecretParams: false,
-      hasExplicitSeed: false,
     };
   }
 
@@ -991,7 +988,6 @@ export function parseSettingsFromUrl(
     settings,
     notice: notices.length > 0 ? notices.join(' ') : null,
     hadSecretParams,
-    hasExplicitSeed: Boolean(validSeed),
   };
 }
 

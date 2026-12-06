@@ -127,31 +127,6 @@ export function zeroizeBuffer(buf?: Uint8Array | null): void {
   buf.fill(0);
 }
 
-export function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a[i] ^ b[i];
-  }
-  return diff === 0;
-}
-
-export function computeShannonEntropyPerByte(bytes: Uint8Array): number {
-  if (bytes.length === 0) return 0;
-  const counts = new Uint32Array(256);
-  for (let i = 0; i < bytes.length; i++) {
-    counts[bytes[i]]++;
-  }
-  let entropy = 0;
-  const len = bytes.length;
-  for (let i = 0; i < 256; i++) {
-    if (counts[i] === 0) continue;
-    const p = counts[i] / len;
-    entropy -= p * Math.log2(p);
-  }
-  return entropy;
-}
-
 export function isDegenerateBytePattern(bytes: Uint8Array): boolean {
   if (bytes.length === 0) return true;
   // Reject all-identical bytes (including all-zeros)

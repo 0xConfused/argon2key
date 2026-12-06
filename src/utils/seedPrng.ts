@@ -139,7 +139,7 @@ function hmacSha256Primitive(key: Uint8Array, message: Uint8Array): Uint8Array {
 /**
  * RFC 5869 §2.2 HKDF-Extract(salt, IKM) -> PRK
  */
-export function hkdfExtractSync(salt: Uint8Array, ikm: Uint8Array): Uint8Array {
+function hkdfExtractSync(salt: Uint8Array, ikm: Uint8Array): Uint8Array {
   const effectiveSalt = salt.length > 0 ? salt : new Uint8Array(SHA256_HASH_LEN);
   return hmacSha256Primitive(effectiveSalt, ikm);
 }
@@ -147,7 +147,7 @@ export function hkdfExtractSync(salt: Uint8Array, ikm: Uint8Array): Uint8Array {
 /**
  * RFC 5869 §2.3 HKDF-Expand(PRK, info, L) -> OKM
  */
-export function hkdfExpandSync(
+function hkdfExpandSync(
   prk: Uint8Array,
   info: Uint8Array,
   length: number
@@ -188,7 +188,7 @@ export function hkdfExpandSync(
 /**
  * Full RFC 5869 HKDF-SHA256 (Extract + Expand).
  */
-export function hkdfSha256Sync(
+function hkdfSha256Sync(
   ikm: Uint8Array,
   salt: Uint8Array,
   info: Uint8Array,
@@ -203,7 +203,6 @@ export function hkdfSha256Sync(
 }
 
 const HKDF_PARAM_SALT = utf8ToBytes('0xCONFUSED.argon2id.hkdf-salt.v1');
-const HKDF_FP_INFO = utf8ToBytes('0xCONFUSED.argon2id.param-fp.v1');
 
 class HkdfSeedStream {
   private readonly prk: Uint8Array;
@@ -268,7 +267,6 @@ const SEEDED_KEY_BIT_POOL = [512, 768, 1024] as const;
 export interface SeedParameterFlags {
   autoSalt?: boolean;
   autoPepper?: boolean;
-  saltBytes?: number;
   randomizeAutoFlags?: boolean;
 }
 
@@ -281,8 +279,6 @@ export interface SeededArgon2Params {
   keyBits: number;
   autoSalt: boolean;
   autoPepper: boolean;
-  seededSaltHex?: string;
-  seededPepperHex?: string;
 }
 
 /**
@@ -444,7 +440,6 @@ export function deriveParametersFromSeed(
     const autoPepper = flags.randomizeAutoFlags
       ? randomAutoPepper
       : Boolean(flags.autoPepper);
-    const targetSaltLen = flags.saltBytes ?? csprngSaltBytes;
 
     return {
       memoryKiB,
@@ -455,10 +450,6 @@ export function deriveParametersFromSeed(
       keyBits,
       autoSalt,
       autoPepper,
-      seededSaltHex: autoSalt
-        ? deriveSeededSaltHex(normalized, targetSaltLen)
-        : undefined,
-      seededPepperHex: autoPepper ? deriveSeededPepperHex(normalized, 32) : undefined,
     };
   } finally {
     stream.destroy();
@@ -475,7 +466,6 @@ export function applySeedToSettings(
   const derived = deriveParametersFromSeed(seedString, {
     autoSalt: autoSaltInput,
     autoPepper: autoPepperInput,
-    saltBytes: flags.saltBytes,
     randomizeAutoFlags: flags.randomizeAutoFlags,
   });
 
@@ -511,17 +501,4 @@ export function generateRandomSeedString(): string {
     return token;
   }
   return `seed-${Date.now().toString(36)}`;
-}
-
-/**
- * Computes a short non-secret 64-bit HKDF-SHA256 fingerprint of the current seed string.
- */
-export function getSeedFingerprintHex(seedString: string): string {
-  if (!seedString) return '----------------';
-  const seedBytes = utf8ToBytes(seedString);
-  const okm = hkdfSha256Sync(seedBytes, HKDF_PARAM_SALT, HKDF_FP_INFO, 8);
-  const fp = bytesToHex(okm, false);
-  seedBytes.fill(0);
-  okm.fill(0);
-  return fp;
 }

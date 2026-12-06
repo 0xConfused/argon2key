@@ -54,8 +54,6 @@ export default function App() {
     initialUrlParsedRef.current.hadSecretParams
   );
 
-  const validation = validateSettingsAndInputs(settings);
-
   useEffect(() => {
     return () => {
       zeroizeGenerationResult(resultRef.current);
